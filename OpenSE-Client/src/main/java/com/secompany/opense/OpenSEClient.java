@@ -12,9 +12,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
+/**
+ * Lightweight client-only HUD. Text is refreshed on ticks rather than rebuilt
+ * on every rendered frame, keeping work low on mobile devices.
+ */
 public final class OpenSEClient implements ClientModInitializer {
     public static final String MOD_ID = "opense";
     private static KeyMapping openMenuKey;
+
+    private static int refreshTicks;
+    private static String fpsText = "FPS: --";
+    private static String coordinatesText = "XYZ: -- / -- / --";
 
     @Override
     public void onInitializeClient() {
@@ -33,6 +41,20 @@ public final class OpenSEClient implements ClientModInitializer {
                     client.setScreen(new OpenSEScreen());
                 }
             }
+
+            // Refresh displayed values only twice per second (20 TPS).
+            if (++refreshTicks >= 10) {
+                refreshTicks = 0;
+                if (client.player != null) {
+                    fpsText = "FPS: " + client.getFps();
+                    if (OpenSEConfig.coordinatesEnabled) {
+                        coordinatesText = "XYZ: "
+                                + (int) Math.floor(client.player.getX()) + " / "
+                                + (int) Math.floor(client.player.getY()) + " / "
+                                + (int) Math.floor(client.player.getZ());
+                    }
+                }
+            }
         });
 
         HudElementRegistry.attachElementBefore(
@@ -44,21 +66,24 @@ public final class OpenSEClient implements ClientModInitializer {
                         return;
                     }
 
-                    int x = 8;
-                    int y = 8;
-                    graphics.fill(x - 4, y - 4, x + 164, y + 46, 0xB5101726);
-                    graphics.fill(x - 4, y - 4, x - 1, y + 46, 0xFF279BFF);
-                    graphics.drawString(client.font, Component.literal("OpenSE CLIENT"), x + 4, y + 1, 0xFF62B7FF, false);
+                    final int x = 6;
+                    final int y = 6;
+                    int lines = 1 + (OpenSEConfig.fpsEnabled ? 1 : 0)
+                            + (OpenSEConfig.coordinatesEnabled ? 1 : 0);
+                    int height = 8 + lines * 11;
 
-                    int line = y + 15;
+                    // A simple opaque panel avoids blur, shadows and extra effects.
+                    graphics.fill(x, y, x + 142, y + height, 0xD9000916);
+                    graphics.fill(x, y, x + 2, y + height, 0xFF279BFF);
+                    graphics.drawString(client.font, Component.literal("OpenSE"), x + 7, y + 5, 0xFF62B7FF, false);
+
+                    int lineY = y + 17;
                     if (OpenSEConfig.fpsEnabled) {
-                        graphics.drawString(client.font, Component.literal("FPS: " + client.getFps()), x + 4, line, 0xFFFFFFFF, false);
-                        line += 12;
+                        graphics.drawString(client.font, Component.literal(fpsText), x + 7, lineY, 0xFFFFFFFF, false);
+                        lineY += 11;
                     }
                     if (OpenSEConfig.coordinatesEnabled) {
-                        String coords = String.format("XYZ: %.1f / %.1f / %.1f",
-                                client.player.getX(), client.player.getY(), client.player.getZ());
-                        graphics.drawString(client.font, Component.literal(coords), x + 4, line, 0xFFD5E8FF, false);
+                        graphics.drawString(client.font, Component.literal(coordinatesText), x + 7, lineY, 0xFFD5E8FF, false);
                     }
                 }
         );
