@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "opense",
+  "version": "${version}",
+  "name": "OpenSE Client",
+  "description": "A configurable client-side HUD and settings menu for Minecraft Java.",
+  "authors": ["SE Company"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.secompany.opense.OpenSEClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "=1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
